@@ -1,0 +1,1 @@
+document.body.innerHTML = '<main style="max-width:720px;margin:40px auto;font-family:system-ui"><h1>Gaze Anywhere Settings</h1><p>Allow a site from the popup, then calibrate on that site.</p></main>';

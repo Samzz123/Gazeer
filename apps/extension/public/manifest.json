@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Gaze Anywhere",
+  "version": "1.0.0",
+  "description": "Control real websites with your eyes. Off by default; enabled per site.",
+  "action": { "default_popup": "popup.html" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": ["https://www.youtube.com/*", "https://*.wikipedia.org/*"],
+  "content_scripts": [{ "matches": ["https://www.youtube.com/*", "https://*.wikipedia.org/*"], "js": ["content.js"], "run_at": "document_idle" }]
+}
