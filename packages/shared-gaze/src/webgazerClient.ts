@@ -24,6 +24,9 @@ interface LazyWebGazerApi {
   };
 }
 
+let faceMeshRuntimePromise: Promise<void> | null = null;
+type FaceMeshGlobal = typeof globalThis & { FaceMesh?: unknown };
+
 export class WebGazerClient implements GazeSource {
   private cb: ((point: GazePoint | null) => void) | null = null;
   private api: LazyWebGazerApi | null = null;
@@ -82,6 +85,7 @@ export class WebGazerClient implements GazeSource {
 
   private async startCamera() {
     try {
+      await loadFaceMeshRuntime();
       const { default: api } = await import('webgazer');
       api.params.faceMeshSolutionPath = new URL('/mediapipe/face_mesh', window.location.origin).toString();
       api.showVideoPreview(false);
@@ -119,6 +123,32 @@ export class WebGazerClient implements GazeSource {
     this.cameraStream = stream;
     this.cameraStreamListeners.forEach(listener => listener(stream));
   }
+}
+
+function loadFaceMeshRuntime(): Promise<void> {
+  if (typeof (globalThis as FaceMeshGlobal).FaceMesh === 'function') return Promise.resolve();
+  if (faceMeshRuntimePromise) return faceMeshRuntimePromise;
+
+  const runtimePromise = new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL('/mediapipe/face_mesh/face_mesh.js', window.location.origin).toString();
+    script.async = true;
+    script.onload = () => {
+      if (typeof (globalThis as FaceMeshGlobal).FaceMesh === 'function') {
+        resolve();
+      } else {
+        reject(new Error('The local face-mesh runtime loaded without its FaceMesh constructor.'));
+      }
+    };
+    script.onerror = () => reject(new Error('The local face-mesh runtime could not be loaded.'));
+    document.head.append(script);
+  }).catch(error => {
+    faceMeshRuntimePromise = null;
+    throw error;
+  });
+
+  faceMeshRuntimePromise = runtimePromise;
+  return runtimePromise;
 }
 
 export function createCameraGazeSource(): GazeSource {
